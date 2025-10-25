@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Alfred Finance - AI-powered personal finance management">
+  <meta name="theme-color" content="#3b82f6">
+  
+  <title>Alfred Finance - Personal Finance Manager</title>
+  
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="./manifest.json">
+  
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="./assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/icons/icon-192.png">
+  
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- DaisyUI via CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@4.4.19/dist/full.min.css" rel="stylesheet" type="text/css" />
+  
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="./assets/css/main.css">
+  
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  
+  <!-- Dexie.js for IndexedDB -->
+  <script src="https://unpkg.com/dexie@3.2.4/dist/dexie.min.js"></script>
+</head>
+<body class="bg-gray-50">
+  
+  <!-- Loading Screen -->
+  <div id="loading-screen" class="fixed inset-0 bg-white z-50 flex items-center justify-center">
+    <div class="text-center">
+      <div class="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+      <h2 class="text-xl font-semibold text-gray-700">Loading Alfred Finance...</h2>
+    </div>
+  </div>
+
+  <!-- Main App Container -->
+  <div id="app" class="hidden">
+    
+    <!-- Header / Navigation -->
+    <header class="bg-white shadow-sm sticky top-0 z-40">
+      <div class="container mx-auto px-4">
+        <div class="flex items-center justify-between h-16">
+          <!-- Logo -->
+          <div class="flex items-center">
+            <i class="fas fa-wallet text-blue-500 text-2xl mr-3"></i>
+            <h1 class="text-xl font-bold text-gray-800">Alfred Finance</h1>
+          </div>
+          
+          <!-- Navigation -->
+          <nav class="hidden md:flex space-x-6">
+            <a href="#" data-page="dashboard" class="nav-link active text-gray-700 hover:text-blue-500 transition">
+              <i class="fas fa-home mr-2"></i>Dashboard
+            </a>
+            <a href="#" data-page="transactions" class="nav-link text-gray-700 hover:text-blue-500 transition">
+              <i class="fas fa-exchange-alt mr-2"></i>Transactions
+            </a>
+            <a href="#" data-page="investments" class="nav-link text-gray-700 hover:text-blue-500 transition">
+              <i class="fas fa-chart-line mr-2"></i>Investments
+            </a>
+            <a href="#" data-page="debts" class="nav-link text-gray-700 hover:text-blue-500 transition">
+              <i class="fas fa-credit-card mr-2"></i>Debts
+            </a>
+            <a href="#" data-page="settings" class="nav-link text-gray-700 hover:text-blue-500 transition">
+              <i class="fas fa-cog mr-2"></i>Settings
+            </a>
+          </nav>
+          
+          <!-- Actions -->
+          <div class="flex items-center gap-3">
+            <!-- Theme Toggle -->
+            <button id="theme-toggle" class="p-2 rounded-lg hover:bg-gray-100 transition">
+              <i class="fas fa-moon text-gray-600"></i>
+            </button>
+            
+            <!-- Add Transaction Button -->
+            <button id="add-transaction-btn" class="btn btn-primary">
+              <i class="fas fa-plus"></i>
+              <span class="hidden md:inline">Add Transaction</span>
+            </button>
+            
+            <!-- Mobile Menu Toggle -->
+            <button id="mobile-menu-toggle" class="md:hidden p-2 rounded-lg hover:bg-gray-100">
+              <i class="fas fa-bars text-gray-600"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Mobile Navigation -->
+      <nav id="mobile-nav" class="hidden md:hidden bg-white border-t px-4 py-3">
+        <a href="#" data-page="dashboard" class="block py-2 text-gray-700 hover:text-blue-500">
+          <i class="fas fa-home mr-2"></i>Dashboard
+        </a>
+        <a href="#" data-page="transactions" class="block py-2 text-gray-700 hover:text-blue-500">
+          <i class="fas fa-exchange-alt mr-2"></i>Transactions
+        </a>
+        <a href="#" data-page="investments" class="block py-2 text-gray-700 hover:text-blue-500">
+          <i class="fas fa-chart-line mr-2"></i>Investments
+        </a>
+        <a href="#" data-page="debts" class="block py-2 text-gray-700 hover:text-blue-500">
+          <i class="fas fa-credit-card mr-2"></i>Debts
+        </a>
+        <a href="#" data-page="settings" class="block py-2 text-gray-700 hover:text-blue-500">
+          <i class="fas fa-cog mr-2"></i>Settings
+        </a>
+      </nav>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="container mx-auto px-4 py-6">
+      <div id="page-content">
+        <!-- Dynamic content will be loaded here -->
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t mt-12 py-6">
+      <div class="container mx-auto px-4 text-center text-gray-600 text-sm">
+        <p>&copy; 2025 Alfred Finance. All rights reserved.</p>
+        <p class="mt-2">
+          <span id="offline-indicator" class="hidden text-orange-500">
+            <i class="fas fa-wifi-slash mr-1"></i>Offline Mode
+          </span>
+          <span id="online-indicator" class="text-green-500">
+            <i class="fas fa-wifi mr-1"></i>Online
+          </span>
+        </p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Add Transaction Modal -->
+  <div id="transaction-modal" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Add Transaction</h3>
+        <button class="modal-close" id="close-transaction-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="transaction-form">
+          <!-- Transaction Type -->
+          <div class="form-group">
+            <label class="form-label">Type *</label>
+            <select name="type" class="form-select" required>
+              <option value="expense">Expense</option>
+              <option value="income">Income</option>
+              <option value="transfer">Transfer</option>
+            </select>
+          </div>
+
+          <!-- Amount -->
+          <div class="form-group">
+            <label class="form-label">Amount *</label>
+            <input type="number" name="amount" class="form-input" step="0.01" min="0" placeholder="0.00" required>
+          </div>
+
+          <!-- Date -->
+          <div class="form-group">
+            <label class="form-label">Date *</label>
+            <input type="date" name="date" class="form-input" required>
+          </div>
+
+          <!-- Category -->
+          <div class="form-group">
+            <label class="form-label">Category *</label>
+            <select name="category" class="form-select" required>
+              <option value="">Select Category</option>
+              <optgroup label="Income">
+                <option value="Salary">Salary</option>
+                <option value="Business">Business</option>
+                <option value="Freelance">Freelance</option>
+                <option value="Investment Returns">Investment Returns</option>
+                <option value="Other Income">Other Income</option>
+              </optgroup>
+              <optgroup label="Expenses">
+                <option value="Food & Dining">Food & Dining</option>
+                <option value="Transportation">Transportation</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Bills & Utilities">Bills & Utilities</option>
+                <option value="Healthcare">Healthcare</option>
+                <option value="Entertainment">Entertainment</option>
+                <option value="Education">Education</option>
+                <option value="Other Expenses">Other Expenses</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <!-- Description -->
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <input type="text" name="description" class="form-input" placeholder="Optional notes">
+          </div>
+
+          <!-- Account -->
+          <div class="form-group">
+            <label class="form-label">Account</label>
+            <select name="account" class="form-select">
+              <option value="Cash">Cash</option>
+              <option value="Bank">Bank</option>
+              <option value="Credit Card">Credit Card</option>
+              <option value="E-Wallet">E-Wallet</option>
+            </select>
+          </div>
+
+          <!-- Payee -->
+          <div class="form-group">
+            <label class="form-label">Payee/Payer</label>
+            <input type="text" name="payee" class="form-input" placeholder="Optional">
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="cancel-transaction">Cancel</button>
+        <button type="submit" form="transaction-form" class="btn btn-primary">
+          <i class="fas fa-save mr-2"></i>Save Transaction
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 space-y-2"></div>
+
+  <!-- Scripts -->
+  <script type="module" src="./assets/js/app.js"></script>
+  
+  <!-- Service Worker Registration -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js')
+          .then(reg => console.log('✓ Service Worker registered:', reg))
+          .catch(err => console.error('✗ Service Worker registration failed:', err));
+      });
+    }
+  </script>
+
+  <!-- Online/Offline Detection -->
+  <script>
+    window.addEventListener('online', () => {
+      document.getElementById('online-indicator').classList.remove('hidden');
+      document.getElementById('offline-indicator').classList.add('hidden');
+    });
+    
+    window.addEventListener('offline', () => {
+      document.getElementById('online-indicator').classList.add('hidden');
+      document.getElementById('offline-indicator').classList.remove('hidden');
+    });
+  </script>
+
+</body>
+</html>
