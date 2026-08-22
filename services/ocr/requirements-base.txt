@@ -1,0 +1,15 @@
+# Application dependencies that do NOT include the inference stack.
+# Split out so CI (and the parser test suite) can install everything the app
+# needs without pulling the ~700 MB paddlepaddle wheel.
+
+fastapi==0.141.1
+uvicorn[standard]==0.52.4
+python-multipart==0.0.32
+pydantic==2.13.4
+pydantic-settings==2.15.0
+
+pillow>=10.0
+# engine.py works on pages as arrays, so numpy is a direct dependency here and
+# not merely something paddlepaddle happens to bring along.
+numpy>=1.24
+pypdfium2==5.13.0

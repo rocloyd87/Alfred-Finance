@@ -5,6 +5,8 @@ import CONFIG from './config.js';
 import dbManager from './data/DatabaseManager.js';
 import storageService from './data/StorageService.js';
 import transactionService from './services/TransactionService.js';
+import ocrService, { OcrError } from './integrations/OcrService.js';
+import receiptScanner from './components/ReceiptScanner.js';
 
 class AlfredFinance {
   constructor() {
@@ -121,6 +123,11 @@ class AlfredFinance {
     // Add transaction button
     document.getElementById('add-transaction-btn').addEventListener('click', () => {
       this.openTransactionModal();
+    });
+
+    // Scan receipt button
+    document.getElementById('scan-receipt-btn').addEventListener('click', () => {
+      this.openScanner('receipt');
     });
 
     // Transaction modal close buttons
@@ -306,21 +313,21 @@ class AlfredFinance {
       <div class="card">
         <h3 class="card-title">Quick Actions</h3>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <button class="p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition text-center">
+          <button class="p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition text-center" id="quick-add-transaction">
             <i class="fas fa-plus-circle text-3xl text-blue-500 mb-2"></i>
             <div class="text-sm font-medium">Add Transaction</div>
           </button>
-          <button class="p-4 border-2 border-gray-200 rounded-lg hover:border-green-500 hover:bg-green-50 transition text-center">
-            <i class="fas fa-chart-line text-3xl text-green-500 mb-2"></i>
-            <div class="text-sm font-medium">View Investments</div>
+          <button class="p-4 border-2 border-gray-200 rounded-lg hover:border-teal-500 hover:bg-teal-50 transition text-center" id="quick-scan-receipt">
+            <i class="fas fa-camera text-3xl text-teal-500 mb-2"></i>
+            <div class="text-sm font-medium">Scan Receipt</div>
           </button>
-          <button class="p-4 border-2 border-gray-200 rounded-lg hover:border-orange-500 hover:bg-orange-50 transition text-center">
-            <i class="fas fa-file-export text-3xl text-orange-500 mb-2"></i>
-            <div class="text-sm font-medium">Export Data</div>
+          <button class="p-4 border-2 border-gray-200 rounded-lg hover:border-indigo-500 hover:bg-indigo-50 transition text-center" id="quick-import-statement">
+            <i class="fas fa-file-invoice-dollar text-3xl text-indigo-500 mb-2"></i>
+            <div class="text-sm font-medium">Import Statement</div>
           </button>
-          <button class="p-4 border-2 border-gray-200 rounded-lg hover:border-purple-500 hover:bg-purple-50 transition text-center">
-            <i class="fas fa-robot text-3xl text-purple-500 mb-2"></i>
-            <div class="text-sm font-medium">AI Advisor</div>
+          <button class="p-4 border-2 border-gray-200 rounded-lg hover:border-purple-500 hover:bg-purple-50 transition text-center" id="quick-ai-advisor" disabled title="Coming in Phase 4">
+            <i class="fas fa-robot text-3xl text-purple-300 mb-2"></i>
+            <div class="text-sm font-medium text-gray-400">AI Advisor</div>
           </button>
         </div>
       </div>
@@ -336,6 +343,11 @@ class AlfredFinance {
     if (addFirstBtn) {
       addFirstBtn.addEventListener('click', () => this.openTransactionModal());
     }
+
+    // Quick actions
+    document.getElementById('quick-add-transaction')?.addEventListener('click', () => this.openTransactionModal());
+    document.getElementById('quick-scan-receipt')?.addEventListener('click', () => this.openScanner('receipt'));
+    document.getElementById('quick-import-statement')?.addEventListener('click', () => this.openScanner('statement'));
   }
 
   /**
@@ -421,12 +433,139 @@ class AlfredFinance {
   }
 
   async loadSettings() {
+    const baseUrl = ocrService.getBaseUrl();
+    const hasKey = Boolean(ocrService.getApiKey());
+
     document.getElementById('page-content').innerHTML = `
+      <div class="mb-6">
+        <h2 class="text-2xl font-bold text-gray-800 mb-2">Settings</h2>
+        <p class="text-gray-600">Connect Alfred to the services you host yourself.</p>
+      </div>
+
       <div class="card">
-        <h2 class="text-2xl font-bold mb-4">Settings</h2>
-        <p class="text-gray-600">Settings page will be implemented soon.</p>
+        <h3 class="card-title">Document Scanning (OCR)</h3>
+        <p class="text-gray-600 mb-4">
+          Address and key of your self-hosted OCR service. Both stay on this device.
+        </p>
+
+        <div class="form-group">
+          <label class="form-label" for="ocr-base-url">Service URL</label>
+          <input type="url" id="ocr-base-url" class="form-input"
+                 placeholder="https://ocr.yourdomain.com" value="${this._escape(baseUrl)}">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="ocr-api-key">API Key</label>
+          <input type="password" id="ocr-api-key" class="form-input"
+                 placeholder="${hasKey ? 'Saved — type to replace' : 'Paste the key from your VPS'}"
+                 autocomplete="off">
+        </div>
+
+        <div class="flex gap-3 flex-wrap">
+          <button class="btn btn-primary" id="ocr-save-settings">
+            <i class="fas fa-save mr-2"></i>Save
+          </button>
+          <button class="btn btn-outline" id="ocr-test-connection">
+            <i class="fas fa-plug mr-2"></i>Test Connection
+          </button>
+        </div>
+
+        <div id="ocr-settings-status" class="mt-4"></div>
       </div>
     `;
+
+    document.getElementById('ocr-save-settings').addEventListener('click', () => this.saveOcrSettings());
+    document.getElementById('ocr-test-connection').addEventListener('click', () => this.testOcrConnection());
+  }
+
+  /**
+   * Escape a value for interpolation into innerHTML.
+   */
+  _escape(value) {
+    if (value === null || value === undefined) return '';
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  /**
+   * Persist the OCR service settings.
+   */
+  saveOcrSettings() {
+    const url = document.getElementById('ocr-base-url').value.trim();
+    const key = document.getElementById('ocr-api-key').value.trim();
+
+    try {
+      ocrService.setBaseUrl(url);
+      // An empty box means "leave the stored key alone", not "clear it".
+      if (key) ocrService.setApiKey(key);
+      document.getElementById('ocr-api-key').value = '';
+      this.showSuccess('OCR settings saved');
+      this.setOcrStatus('success', 'Saved. Use Test Connection to confirm the service answers.');
+    } catch (error) {
+      this.showError(error.message || 'Could not save OCR settings');
+      this.setOcrStatus('error', error.message || 'Could not save OCR settings');
+    }
+  }
+
+  /**
+   * Probe /health so a misconfiguration surfaces here rather than mid-scan.
+   */
+  async testOcrConnection() {
+    const button = document.getElementById('ocr-test-connection');
+    const original = button.innerHTML;
+    button.disabled = true;
+    button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Testing…';
+
+    try {
+      const health = await ocrService.checkHealth();
+      if (health.engine_ready) {
+        this.setOcrStatus('success', `Connected. Engine ready (${this._escape(health.ocr_version)}, ${this._escape(health.lang)}).`);
+      } else {
+        this.setOcrStatus(
+          'warning',
+          `Reachable, but the engine is not ready yet: ${this._escape(health.engine_error || 'still loading')}. ` +
+          'Models load on first start — wait a minute and test again.'
+        );
+      }
+    } catch (error) {
+      const message = error instanceof OcrError ? error.message : 'Could not reach the OCR service.';
+      this.setOcrStatus('error', this._escape(message));
+    } finally {
+      button.disabled = false;
+      button.innerHTML = original;
+    }
+  }
+
+  setOcrStatus(kind, message) {
+    const container = document.getElementById('ocr-settings-status');
+    if (!container) return;
+    const icon = kind === 'success' ? 'circle-check' : kind === 'warning' ? 'triangle-exclamation' : 'circle-exclamation';
+    container.innerHTML = `
+      <div class="alert alert-${kind === 'error' ? 'error' : kind}">
+        <i class="fas fa-${icon} mr-2"></i>${message}
+      </div>
+    `;
+  }
+
+  /**
+   * Open the scan flow and refresh the current page after anything is saved.
+   */
+  openScanner(mode = 'receipt') {
+    receiptScanner.open(mode, {
+      onSaved: async ({ saved = 0, failed = 0 }) => {
+        if (saved > 0) {
+          this.showSuccess(`${saved} transaction${saved === 1 ? '' : 's'} saved from the scan`);
+        }
+        if (failed > 0) {
+          this.showError(`${failed} row${failed === 1 ? '' : 's'} could not be saved`);
+        }
+        if (saved > 0) await this.loadPage(this.currentPage);
+      }
+    });
   }
 
   /**

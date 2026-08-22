@@ -1,0 +1,9 @@
+# Full runtime for the deployed service.
+# Pins keep VPS rebuilds reproducible. numpy and pillow stay on floors rather
+# than exact pins because paddlepaddle constrains them, and a hard pin here
+# breaks the install whenever paddle moves its floor.
+
+-r requirements-base.txt
+
+paddlepaddle==3.3.1
+paddleocr==3.7.0

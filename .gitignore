@@ -1,0 +1,16 @@
+# Deployment secrets - generated on the VPS, never committed
+deploy/hetzner/.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+
+# e2e harness
+tests/e2e/node_modules/
+tests/e2e/package-lock.json

@@ -29,6 +29,33 @@ const CONFIG = {
     },
     EXCHANGE_RATE: {
       URL: 'https://api.exchangerate-api.com/v4/latest/PHP'
+    },
+    // Self-hosted PaddleOCR module. BASE_URL is a placeholder until the user
+    // points it at their own VPS in settings; the stored value always wins.
+    OCR: {
+      BASE_URL: '',
+      ENDPOINTS: {
+        HEALTH: '/health',
+        TEXT: '/v1/ocr/text',
+        RECEIPT: '/v1/ocr/receipt',
+        STATEMENT: '/v1/ocr/statement'
+      },
+      // A scanned multi-page statement on a shared vCPU can run past a minute.
+      TIMEOUT_MS: 180000,
+      MAX_UPLOAD_MB: 15,
+      // Below this the client should ask the user to confirm before saving.
+      REVIEW_CONFIDENCE_THRESHOLD: 0.75,
+      BANKS: [
+        { value: '', label: 'Auto-detect' },
+        { value: 'BPI', label: 'BPI' },
+        { value: 'BDO', label: 'BDO' },
+        { value: 'UNIONBANK', label: 'UnionBank (incl. legacy Citi)' },
+        { value: 'METROBANK', label: 'Metrobank' },
+        { value: 'RCBC', label: 'RCBC' },
+        { value: 'SECURITYBANK', label: 'Security Bank' },
+        { value: 'GCASH', label: 'GCash' },
+        { value: 'MAYA', label: 'Maya' }
+      ]
     }
   },
 
@@ -111,7 +138,8 @@ const CONFIG = {
       THEME: 'alfred_theme',
       CURRENCY: 'alfred_currency',
       LAST_SYNC: 'alfred_last_sync',
-      API_KEYS: 'alfred_api_keys'
+      API_KEYS: 'alfred_api_keys',
+      OCR_BASE_URL: 'alfred_ocr_base_url'
     }
   },
 
