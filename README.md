@@ -32,7 +32,7 @@ A comprehensive Progressive Web Application (PWA) for tracking finances, investm
 - Investment tracking module
 - Debt management
 - AI advisor integration
-- OCR receipt scanning
+- OCR receipt scanning — service deployed ([`docs/OCR_MODULE.md`](docs/OCR_MODULE.md)); PWA review UI pending
 - Google Sheets integration
 - Advanced reporting
 
@@ -50,7 +50,7 @@ A comprehensive Progressive Web Application (PWA) for tracking finances, investm
 
 ### Future Features (Upcoming Phases)
 - AI-powered financial advisor (Google Gemini)
-- Receipt OCR scanning (Tesseract.js)
+- Receipt OCR scanning (self-hosted PaddleOCR)
 - Investment portfolio tracking (PSE stocks, crypto, mutual funds)
 - Debt payoff calculators (snowball/avalanche methods)
 - Google Sheets bidirectional sync
@@ -98,7 +98,7 @@ A comprehensive Progressive Web Application (PWA) for tracking finances, investm
 
 ### Future Integrations
 - **Google Gemini API** - AI-powered financial analysis
-- **Tesseract.js** - OCR for receipt scanning
+- **PaddleOCR** - self-hosted OCR for receipts and bank statements ([`services/ocr`](services/ocr))
 - **Google Sheets API** - Data synchronization
 - **PSE API** - Philippine stock market data
 - **CoinGecko API** - Cryptocurrency prices
@@ -186,10 +186,18 @@ alfred-finance/
 │   │   ├── services/
 │   │   │   └── TransactionService.js # Transaction logic
 │   │   ├── components/    # UI components (coming soon)
-│   │   ├── integrations/  # API integrations (coming soon)
+│   │   ├── integrations/
+│   │   │   └── OcrService.js         # Client for the self-hosted OCR module
 │   │   └── utils/         # Utility functions (coming soon)
 │   ├── icons/            # PWA icons (need to be created)
 │   └── images/           # UI images
+├── services/
+│   └── ocr/              # PaddleOCR microservice (FastAPI + Docker)
+├── deploy/
+│   └── hetzner/          # VPS stack: docker compose, Caddy, installer
+├── docs/
+│   ├── OCR_MODULE.md     # Deploying and using the OCR module
+│   └── MODULES.md        # Adding further self-hosted modules
 └── pages/                # Additional page templates (coming soon)
 ```
 

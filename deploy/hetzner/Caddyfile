@@ -1,0 +1,40 @@
+# TLS is obtained and renewed automatically by Caddy. Point OCR_DOMAIN's A
+# record at the VPS before the first start or the ACME challenge will fail.
+
+{
+	email {$ACME_EMAIL}
+}
+
+{$OCR_DOMAIN} {
+	encode zstd gzip
+
+	# Statement PDFs and receipt photos are larger than Caddy's comfort zone.
+	request_body {
+		max_size 20MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# CORS is handled by the application so the allowlist lives in one place.
+	reverse_proxy ocr:8080 {
+		# OCR on a scanned multi-page PDF can take well over a minute on a
+		# shared vCPU; the default 30s read timeout would cut it off.
+		transport http {
+			read_timeout 300s
+			write_timeout 300s
+		}
+	}
+
+	log {
+		output file /data/access.log {
+			roll_size 10MB
+			roll_keep 5
+		}
+	}
+}

@@ -1,0 +1,4 @@
+# Test-only dependencies. The parser suite runs without paddlepaddle; the API
+# suite stubs the inference engine.
+pytest==9.1.1
+httpx==0.28.1

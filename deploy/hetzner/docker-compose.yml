@@ -1,0 +1,71 @@
+# Alfred Finance - module stack for the Hetzner VPS.
+#
+#   caddy  -> terminates TLS, rate limits nothing (do that at the firewall),
+#             and is the only container publishing ports.
+#   ocr    -> PaddleOCR service, reachable only on the internal network.
+#
+# Adding another module later means adding a service on `alfred-net` and one
+# reverse-proxy line in the Caddyfile. See docs/MODULES.md.
+
+name: alfred
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    environment:
+      OCR_DOMAIN: ${OCR_DOMAIN:?set OCR_DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    networks:
+      - alfred-net
+    depends_on:
+      - ocr
+
+  ocr:
+    build:
+      context: ../../services/ocr
+      dockerfile: Dockerfile
+    image: alfred/ocr:1.0.0
+    restart: unless-stopped
+    # No `ports:` on purpose - the service is only reachable through Caddy.
+    expose:
+      - "8080"
+    environment:
+      ALFRED_OCR_API_KEYS: ${ALFRED_OCR_API_KEYS:?set ALFRED_OCR_API_KEYS in .env}
+      ALFRED_OCR_CORS_ORIGINS: ${ALFRED_OCR_CORS_ORIGINS:-http://localhost:8000}
+      ALFRED_OCR_LANG: ${ALFRED_OCR_LANG:-en}
+      ALFRED_OCR_OCR_VERSION: ${ALFRED_OCR_OCR_VERSION:-PP-OCRv5}
+      ALFRED_OCR_DEVICE: cpu
+      ALFRED_OCR_CPU_THREADS: ${ALFRED_OCR_CPU_THREADS:-4}
+      ALFRED_OCR_MAX_UPLOAD_MB: ${ALFRED_OCR_MAX_UPLOAD_MB:-15}
+      ALFRED_OCR_MAX_PDF_PAGES: ${ALFRED_OCR_MAX_PDF_PAGES:-20}
+      OMP_NUM_THREADS: ${ALFRED_OCR_CPU_THREADS:-4}
+    volumes:
+      # Model weights survive rebuilds; without this every deploy re-downloads
+      # the detection and recognition models.
+      - ocr_models:/home/alfred/.paddlex
+    networks:
+      - alfred-net
+    deploy:
+      resources:
+        limits:
+          # PaddleOCR peaks around 2 GB on a multi-page PDF. Raise this if you
+          # run the server-grade models instead of the mobile ones.
+          memory: ${ALFRED_OCR_MEMORY_LIMIT:-3g}
+
+networks:
+  alfred-net:
+    name: alfred-net
+    driver: bridge
+
+volumes:
+  ocr_models:
+  caddy_data:
+  caddy_config:
