@@ -1,0 +1,61 @@
+name: OCR module tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'services/ocr/**'
+      - '.github/workflows/ocr-tests.yml'
+  pull_request:
+    paths:
+      - 'services/ocr/**'
+      - '.github/workflows/ocr-tests.yml'
+
+# A newer push to the same branch makes an in-flight run obsolete.
+concurrency:
+  group: ocr-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/ocr
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: services/ocr/requirements-dev.txt
+
+      - name: Install test dependencies
+        # requirements-dev.txt pulls in requirements-base.txt but not
+        # paddlepaddle: it is ~700 MB and the suite stubs the inference engine.
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Run tests
+        run: python -m pytest -q
+
+  docker-build:
+    # The image build is the other thing that can break without anyone
+    # noticing: a dependency pin that no longer resolves fails here rather
+    # than on the VPS at deploy time.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the OCR image
+        uses: docker/build-push-action@v6
+        with:
+          context: services/ocr
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

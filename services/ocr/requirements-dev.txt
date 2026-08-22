@@ -1,4 +1,8 @@
-# Test-only dependencies. The parser suite runs without paddlepaddle; the API
-# suite stubs the inference engine.
+# Test-only dependencies, on top of requirements-base.txt.
+# The suite runs without paddlepaddle: parser tests import no PaddleOCR
+# symbols, and the API tests stub the inference engine.
+
+-r requirements-base.txt
+
 pytest==9.1.1
 httpx==0.28.1

@@ -10,3 +10,7 @@ __pycache__/
 # OS / editor
 .DS_Store
 Thumbs.db
+
+# e2e harness
+tests/e2e/node_modules/
+tests/e2e/package-lock.json

@@ -32,7 +32,7 @@ A comprehensive Progressive Web Application (PWA) for tracking finances, investm
 - Investment tracking module
 - Debt management
 - AI advisor integration
-- OCR receipt scanning — service deployed ([`docs/OCR_MODULE.md`](docs/OCR_MODULE.md)); PWA review UI pending
+- ✓ OCR receipt & statement scanning ([`docs/OCR_MODULE.md`](docs/OCR_MODULE.md)) — needs a deployed service
 - Google Sheets integration
 - Advanced reporting
 
@@ -159,10 +159,10 @@ A comprehensive Progressive Web Application (PWA) for tracking finances, investm
    - Check expenses by category chart
    - Review recent transactions
 
-3. **Customize settings** (coming soon)
-   - Set your preferred currency
-   - Choose theme (light/dark)
-   - Configure categories
+3. **Connect document scanning** (optional)
+   - Deploy the OCR module ([`docs/OCR_MODULE.md`](docs/OCR_MODULE.md))
+   - Settings → Document Scanning: add the URL and API key, then Test Connection
+   - Use **Scan** in the header or **Import Statement** on the dashboard
 
 ---
 
@@ -185,7 +185,8 @@ alfred-finance/
 │   │   │   └── StorageService.js     # LocalStorage manager
 │   │   ├── services/
 │   │   │   └── TransactionService.js # Transaction logic
-│   │   ├── components/    # UI components (coming soon)
+│   │   ├── components/
+│   │   │   └── ReceiptScanner.js     # Scan / review / import UI
 │   │   ├── integrations/
 │   │   │   └── OcrService.js         # Client for the self-hosted OCR module
 │   │   └── utils/         # Utility functions (coming soon)
@@ -198,6 +199,8 @@ alfred-finance/
 ├── docs/
 │   ├── OCR_MODULE.md     # Deploying and using the OCR module
 │   └── MODULES.md        # Adding further self-hosted modules
+├── tests/
+│   └── e2e/              # Browser test of the scan/import flow
 └── pages/                # Additional page templates (coming soon)
 ```
 

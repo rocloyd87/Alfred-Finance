@@ -135,15 +135,12 @@ curl -X POST https://ocr.yourdomain.com/v1/ocr/receipt \
 
 ### 5. Connect the PWA
 
-In the browser console (or a settings screen once you build one):
+Open Alfred, go to **Settings → Document Scanning (OCR)**, enter the service URL
+and the API key, hit **Save**, then **Test Connection**. A green "Engine ready"
+confirms the whole path — DNS, TLS, CORS and the key — before you scan anything.
 
-```js
-import ocrService from './assets/js/integrations/OcrService.js';
-
-ocrService.setBaseUrl('https://ocr.yourdomain.com');
-ocrService.setApiKey('YOUR_KEY');
-await ocrService.checkHealth();
-```
+Both values are stored on the device only. Leaving the key box empty on a later
+save keeps the stored key rather than clearing it.
 
 The origin serving the PWA must be listed in `ALFRED_OCR_CORS_ORIGINS` on the
 VPS — for GitHub Pages that is `https://rocloyd87.github.io` (origin only, no
@@ -153,6 +150,19 @@ from the browser, which is why `OcrService` says so in its error text.
 ---
 
 ## Using it from the PWA
+
+Two entry points, both of which open a review screen before anything is saved:
+
+- **Scan** in the header, or **Scan Receipt** in the dashboard's Quick Actions —
+  one receipt to one transaction. On a phone this opens the camera directly.
+- **Import Statement** in Quick Actions — a statement to many transactions, with
+  a row-by-row table where you can fix the income/expense direction and untick
+  rows before importing. Rows matching transactions you already have are hidden.
+
+Nothing is written to the database without confirmation. Fields the parser is
+unsure about are flagged "low confidence" and the banner lists any warnings.
+
+To drive it yourself:
 
 ```js
 import ocrService from './assets/js/integrations/OcrService.js';
@@ -306,17 +316,40 @@ thread. If you need throughput, run replicas, not workers.
 
 ## Verification status
 
-What was tested before shipping, and what was not:
+What is tested, and what still needs your hardware:
 
-- **Tested (85 passing tests, `services/ocr && python -m pytest`):** the receipt
-  and statement parsers against synthetic OCR output with real coordinates; the
-  PaddleOCR 2.x/3.x result-normalising seam against both output shapes; image
-  and PDF decoding, page limits and size limits; and every HTTP route, auth
-  path and error code with the engine stubbed.
-- **Not tested end-to-end:** a real inference run. The build environment's
-  network policy blocks PaddlePaddle's model hosts, so the weights could not be
-  downloaded here. The PaddleOCR 3.7 constructor was confirmed to accept the
-  arguments in `engine.py` (it failed at weight download, not at configuration),
-  but accuracy on your actual receipts is unmeasured until you run the stack.
-  Scan a few real receipts and a statement first, and check `field_confidence`
-  and `warnings` before wiring anything to auto-import.
+- **Unit + API suite — 85 tests** (`cd services/ocr && python -m pytest`, no
+  paddlepaddle needed): receipt and statement parsers against synthetic OCR
+  output with real coordinates; the PaddleOCR 2.x/3.x result-normalising seam
+  against both shapes; image and PDF decoding with page and size limits; every
+  route, auth path and error code with the engine stubbed. Run in CI on any
+  change under `services/ocr/`, alongside a Docker image build.
+- **Browser end-to-end — 25 checks** (`tests/e2e`, see its README): the real PWA
+  against the real API with only the model stubbed — configure, reject a bad
+  key, scan, review, save, import a statement, and re-import to confirm the
+  duplicate guard. Local pre-merge check, not in CI.
+- **Not verified anywhere but your VPS: OCR accuracy.** The build environment
+  blocks PaddlePaddle's model hosts, so no real inference has run. The
+  PaddleOCR 3.7 constructor accepts the arguments in `engine.py` (it failed at
+  weight download, not configuration), but how well it reads *your* receipts is
+  unmeasured.
+
+Close that last gap right after deploying:
+
+```bash
+cd /opt/alfred/services/ocr
+./scripts/smoke_test.sh https://ocr.yourdomain.com "$YOUR_API_KEY"
+```
+
+It checks `/health`, confirms unauthenticated and wrong-key requests are
+rejected, then runs a bundled receipt through the real models and asserts the
+parsed merchant, date and total — including that the total is ₱570.50 and not
+the ₱1,000.00 cash tendered. Then point it at your own documents:
+
+```bash
+./scripts/smoke_test.sh https://ocr.yourdomain.com "$KEY" ~/my-receipt.jpg
+```
+
+A wrong total or date there means the parser needs tuning for that layout, not
+that OCR failed — the raw text in `/v1/ocr/text` will usually show the reading
+was fine.

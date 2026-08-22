@@ -1,0 +1,12 @@
+{
+  "name": "alfred-finance-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Browser end-to-end test for the OCR scan and import flow.",
+  "scripts": {
+    "test": "node browser_flow.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}

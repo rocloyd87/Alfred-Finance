@@ -30,7 +30,7 @@ RUN useradd --create-home --home-dir /home/alfred --shell /usr/sbin/nologin alfr
 WORKDIR /app
 
 # Dependencies first so application edits do not invalidate the (large) wheel layer.
-COPY requirements.txt .
+COPY requirements.txt requirements-base.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
